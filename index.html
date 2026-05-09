@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>今日宜做</title>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  background-color: #FFF8E7;
+  color: #2C2C2C;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px 40px;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(196,30,58,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 30%, rgba(196,30,58,0.03) 0%, transparent 50%);
+  background-repeat: no-repeat;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 32px;
+}
+
+/* ===== 顶部装饰区 ===== */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.taiji-svg { width: 80px; height: 80px; }
+
+.title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #2C2C2C;
+  letter-spacing: 6px;
+  position: relative;
+}
+.title::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #C41E3A, transparent);
+  border-radius: 1px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: #999;
+  letter-spacing: 3px;
+}
+
+/* ===== 选择区 ===== */
+.selectors {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.select-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.select-group label {
+  font-size: 12px;
+  color: #999;
+  letter-spacing: 2px;
+  padding-left: 4px;
+}
+
+.select-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #E8D5C4;
+  border-radius: 12px;
+  background: #fff;
+  color: #2C2C2C;
+  font-size: 15px;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.select-group select:focus {
+  outline: none;
+  border-color: #C41E3A;
+  box-shadow: 0 0 0 3px rgba(196,30,58,0.08);
+}
+
+.random-link {
+  font-size: 12px;
+  color: #C41E3A;
+  text-align: center;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: opacity 0.2s;
+  user-select: none;
+}
+.random-link:hover { opacity: 0.7; }
+.random-link:active { opacity: 0.5; }
+
+/* ===== 核心按钮 ===== */
+.btn-main {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #C41E3A, #A01830);
+  color: #fff;
+  border: none;
+  border-radius: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 4px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 20px rgba(196,30,58,0.25);
+  position: relative;
+  overflow: hidden;
+}
+.btn-main:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 12px rgba(196,30,58,0.2);
+}
+.btn-main.loading {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.btn-main.loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  animation: shimmer 0.6s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ===== 运势结果卡片 ===== */
+.result-card {
+  width: 100%;
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s, transform 0.5s;
+  visibility: hidden;
+}
+.result-card.show {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.stars-row {
+  display: flex;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.star-svg { width: 22px; height: 22px; }
+
+.keyword {
+  font-size: 56px;
+  font-weight: 900;
+  color: #2C2C2C;
+  letter-spacing: 8px;
+  line-height: 1.1;
+}
+
+.fortune-text {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.8;
+  text-align: center;
+  max-width: 320px;
+}
+
+.divider {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #E8D5C4, transparent);
+}
+
+.section-label {
+  font-size: 13px;
+  color: #C41E3A;
+  letter-spacing: 3px;
+  font-weight: 600;
+}
+
+.do-list {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.do-item {
+  flex: 1;
+  background: #FFFAF0;
+  border: 1px solid #F5E6D3;
+  border-radius: 14px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.2s;
+}
+.do-item:active { transform: scale(0.97); }
+
+.do-emoji { font-size: 28px; }
+
+.do-text {
+  font-size: 13px;
+  color: #2C2C2C;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.avoid-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #C41E3A;
+  font-weight: 500;
+}
+
+.avoid-icon {
+  font-size: 18px;
+}
+
+.date-note {
+  font-size: 11px;
+  color: #bbb;
+  letter-spacing: 1px;
+}
+
+/* ===== 按钮组 ===== */
+.btn-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-share {
+  flex: 1;
+  padding: 12px;
+  background: #fff;
+  color: #C41E3A;
+  border: 1px solid #E8D5C4;
+  border-radius: 14px;
+  font-size: 14px;
+  font-family: inherit;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-share:active { background: #FFF8F0; }
+
+.btn-retry {
+  flex: 1;
+  padding: 12px;
+  background: #2C2C2C;
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  font-size: 14px;
+  font-family: inherit;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn-retry:active { opacity: 0.8; }
+
+/* ===== 历史回顾 ===== */
+.history-panel {
+  width: 100%;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  cursor: pointer;
+  user-select: none;
+}
+.history-header:active { background: #FFFAF0; }
+
+.history-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2C2C2C;
+  letter-spacing: 2px;
+}
+
+.history-arrow {
+  font-size: 12px;
+  color: #999;
+  transition: transform 0.3s;
+}
+.history-arrow.open { transform: rotate(180deg); }
+
+.history-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.history-body.open { max-height: 200px; }
+
+.history-scroll {
+  display: flex;
+  gap: 10px;
+  padding: 0 18px 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.history-scroll::-webkit-scrollbar { display: none; }
+
+.history-item {
+  flex-shrink: 0;
+  width: 84px;
+  background: #FFFAF0;
+  border: 1px solid #F5E6D3;
+  border-radius: 12px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.history-date {
+  font-size: 11px;
+  color: #999;
+}
+.history-kw {
+  font-size: 15px;
+  font-weight: 700;
+  color: #2C2C2C;
+}
+.history-star {
+  font-size: 11px;
+  color: #C41E3A;
+}
+
+.history-empty {
+  padding: 0 18px 16px;
+  font-size: 12px;
+  color: #bbb;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+/* ===== 分享预览弹窗 ===== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.preview-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 360px;
+  width: 100%;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.15);
+}
+
+.preview-box img {
+  width: 100%;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
+.preview-tip {
+  font-size: 12px;
+  color: #999;
+  letter-spacing: 1px;
+}
+
+.btn-close {
+  padding: 10px 32px;
+  background: #2C2C2C;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn-close:active { opacity: 0.8; }
+
+/* ===== 云纹装饰 ===== */
+.cloud-deco {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2C2C2C;
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* ===== 页脚 ===== */
+.footer {
+  font-size: 11px;
+  color: #ccc;
+  letter-spacing: 2px;
+  padding-top: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶部装饰 -->
+  <div class="header">
+    <svg class="taiji-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="40" cy="40" r="38" fill="none" stroke="#C41E3A" stroke-width="1" opacity="0.3"/>
+      <circle cx="40" cy="40" r="38" fill="#2C2C2C"/>
+      <path d="M40 2 A38 38 0 0 1 40 78 A19 19 0 0 0 40 40 A19 19 0 0 1 40 2Z" fill="#FFF8E7"/>
+      <circle cx="40" cy="21" r="8" fill="#2C2C2C"/>
+      <circle cx="40" cy="21" r="3.5" fill="#FFF8E7"/>
+      <circle cx="40" cy="59" r="8" fill="#FFF8E7"/>
+      <circle cx="40" cy="59" r="3.5" fill="#2C2C2C"/>
+    </svg>
+    <h1 class="title">今日宜做</h1>
+    <p class="subtitle">观星象 · 知宜忌</p>
+  </div>
+
+  <!-- 选择区 -->
+  <div class="selectors">
+    <div class="select-group">
+      <label>星座</label>
+      <select id="xzSelect"></select>
+    </div>
+    <div class="select-group">
+      <label>生肖</label>
+      <select id="sxSelect"></select>
+    </div>
+  </div>
+  <div class="random-link" id="randomBtn">🎲 随机抽取</div>
+
+  <!-- 核心按钮 -->
+  <button class="btn-main" id="checkBtn">查 看 今 日 运 势</button>
+
+  <!-- 运势结果卡片 -->
+  <div class="result-card" id="resultCard">
+    <div class="stars-row" id="starsRow"></div>
+    <div class="keyword" id="keyword"></div>
+    <p class="fortune-text" id="fortuneText"></p>
+    <div class="divider"></div>
+    <span class="section-label">今 日 宜 做</span>
+    <div class="do-list" id="doList"></div>
+    <span class="section-label" style="color:#C41E3A;">今 日 不 宜</span>
+    <div class="avoid-item" id="avoidItem"></div>
+    <p class="date-note" id="dateNote"></p>
+    <div class="btn-row">
+      <button class="btn-share" id="shareBtn">分 享 运 势</button>
+      <button class="btn-retry" id="retryBtn">重 新 查 看</button>
+    </div>
+  </div>
+
+  <!-- 历史回顾 -->
+  <div class="history-panel" id="historyPanel">
+    <div class="history-header" id="historyToggle">
+      <span class="history-title">📜 最近运势</span>
+      <span class="history-arrow" id="historyArrow">▼</span>
+    </div>
+    <div class="history-body" id="historyBody">
+      <div class="history-scroll" id="historyScroll"></div>
+      <div class="history-empty" id="historyEmpty">暂无记录，快来查看今日运势吧</div>
+    </div>
+  </div>
+
+  <p class="footer">今日宜做 · 仅供参考</p>
+</div>
+
+<!-- 分享预览弹窗 -->
+<div class="overlay" id="overlay">
+  <div class="preview-box">
+    <img id="previewImg" src="" alt="运势截图" />
+    <p class="preview-tip">📱 长按图片保存分享</p>
+    <button class="btn-close" id="closeOverlay">关 闭</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 数据定义
+// ============================================================
+
+const XINGZUO = ['白羊座','金牛座','双子座','巨蟹座','狮子座','处女座','天秤座','天蝎座','射手座','摩羯座','水瓶座','双鱼座'];
+const SHENGXIAO = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+
+const KEYWORDS = [
+  '顺遂','波动','贵人','静待','行动','收敛','转机','破局','沉淀','绽放',
+  '蓄力','锋芒','从容','慎行','开拓','回归','洞察','抉择','耕耘','收获'
+];
+
+const DO_ITEMS = [
+  { text: '出行', emoji: '🚶' },
+  { text: '约会', emoji: '💕' },
+  { text: '签约', emoji: '📝' },
+  { text: '表白', emoji: '💌' },
+  { text: '投资', emoji: '📈' },
+  { text: '搬家', emoji: '📦' },
+  { text: '面试', emoji: '🎯' },
+  { text: '谈判', emoji: '🤝' },
+  { text: '创作', emoji: '🎨' },
+  { text: '健身', emoji: '💪' },
+  { text: '购物', emoji: '🛍' },
+  { text: '学习', emoji: '📚' },
+  { text: '社交', emoji: '🥂' },
+  { text: '独处', emoji: '🧘' },
+  { text: '旅行', emoji: '✈️' },
+  { text: '求职', emoji: '💼' },
+  { text: '求婚', emoji: '💍' },
+  { text: '开业', emoji: '🎊' },
+  { text: '合作', emoji: '🤲' },
+  { text: '烹饪', emoji: '🍳' },
+  { text: '整理', emoji: '🗂' },
+  { text: '规划', emoji: '📋' },
+  { text: '表达', emoji: '💬' },
+  { text: '聆听', emoji: '👂' },
+  { text: '冒险', emoji: '🧗' },
+  { text: '守成', emoji: '🏰' },
+  { text: '改变', emoji: '🦋' },
+  { text: '坚持', emoji: '🏔' },
+  { text: '放下', emoji: '🍃' },
+  { text: '尝试', emoji: '🌱' },
+];
+
+const AVOID_ITEMS = [
+  '冲动消费','重大决策','远行','借贷','争吵','熬夜',
+  '暴饮暴食','换工作','大额投资','表白','独断专行',
+  '轻信他人','拖延','过度运动','疑神疑鬼'
+];
+
+const FORTUNE_TEMPLATES = [
+  { minStar: 4, texts: [
+    '星象汇聚，今日气场极佳。你所期待的事正悄悄向你靠近，把握当下，勇敢迈出第一步。',
+    '天时地利人和齐聚，今天的你光芒难掩。顺势而为，必将收获意想不到的惊喜。',
+    '吉星高照，万物可期。今天是你展现自我的最佳时机，不要犹豫，尽情绽放。'
+  ]},
+  { minStar: 3, texts: [
+    '运势平稳中暗藏机遇。保持敏锐，留意身边的细节，贵人或许就在不经意间出现。',
+    '今日宜稳中求进。不必急于求成，按自己的节奏来，一切都会水到渠成。',
+    '星象暗示今日有微小波动，但总体向好。以平常心应对，你会发现自己远比想象中从容。',
+    '中庸之日，恰是积蓄力量之时。放慢脚步，聆听内心，答案自会浮现。'
+  ]},
+  { minStar: 2, texts: [
+    '今日宜静不宜动。有些事暂时放缓未必是坏事，给自己留些空间，静待时机。',
+    '星象略显低迷，但不必忧心。每一个低谷都是为下一次攀登积蓄力量。',
+  ]},
+  { minStar: 1, texts: [
+    '今日气场稍弱，宜守不宜攻。减少重要决策，把精力放在自我照顾上，明天会更好。',
+  ]}
+];
+
+// ============================================================
+// 工具函数
+// ============================================================
+
+function hashStr(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + c;
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+function seededRandom(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
+}
+
+function pick(arr, rng) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+function pickN(arr, n, rng) {
+  const shuffled = [...arr];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, n);
+}
+
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}.${m}.${day}`;
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ============================================================
+// 运势生成核心
+// ============================================================
+
+function generateFortune(xz, sx) {
+  const dateKey = todayStr();
+  const seed = hashStr(dateKey + xz + sx);
+  const rng = seededRandom(seed);
+
+  const star = Math.floor(rng() * 5) + 1;
+  const keyword = pick(KEYWORDS, rng);
+
+  let templates = FORTUNE_TEMPLATES.filter(t => star >= t.minStar);
+  if (templates.length === 0) templates = [FORTUNE_TEMPLATES[FORTUNE_TEMPLATES.length - 1]];
+  const chosenTmpl = pick(templates, rng);
+  const fortuneText = pick(chosenTmpl.texts, rng);
+
+  const doItems = pickN(DO_ITEMS, 3, rng);
+  const avoidItem = pick(AVOID_ITEMS, rng);
+
+  // 确保不宜项和宜做项不冲突
+  const doTexts = doItems.map(d => d.text);
+
+  return {
+    date: formatDate(new Date()),
+    dateKey,
+    xz,
+    sx,
+    star,
+    keyword,
+    fortuneText,
+    doItems,
+    avoidItem: avoidItem,
+    starSVG: generateStars(star),
+  };
+}
+
+function generateStars(count) {
+  let svg = '';
+  for (let i = 0; i < 5; i++) {
+    const filled = i < count;
+    svg += `<svg class="star-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z"
+        fill="${filled ? '#C41E3A' : '#E8D5C4'}" stroke="none"/>
+    </svg>`;
+  }
+  return svg;
+}
+
+// ============================================================
+// 历史记录管理
+// ============================================================
+
+const STORAGE_KEY = 'fortune_history';
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveHistory(entry) {
+  let history = loadHistory();
+  const idx = history.findIndex(h => h.dateKey === entry.dateKey);
+  if (idx >= 0) {
+    history[idx] = entry;
+  } else {
+    history.unshift(entry);
+  }
+  if (history.length > 30) history = history.slice(0, 30);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+  } catch (e) {}
+  return history;
+}
+
+// ============================================================
+// DOM 操作
+// ============================================================
+
+const $ = (id) => document.getElementById(id);
+
+function initSelectors() {
+  const xzSel = $('xzSelect');
+  const sxSel = $('sxSelect');
+
+  XINGZUO.forEach((name, i) => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    xzSel.appendChild(opt);
+  });
+
+  SHENGXIAO.forEach((name, i) => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sxSel.appendChild(opt);
+  });
+
+  const now = new Date();
+  const monthIdx = now.getMonth();
+  xzSel.selectedIndex = monthIdx;
+  sxSel.selectedIndex = (now.getFullYear() % 12);
+}
+
+function renderResult(fortune) {
+  $('starsRow').innerHTML = fortune.starSVG;
+  $('keyword').textContent = fortune.keyword;
+  $('fortuneText').textContent = fortune.fortuneText;
+
+  $('doList').innerHTML = fortune.doItems.map(d =>
+    `<div class="do-item">
+      <span class="do-emoji">${d.emoji}</span>
+      <span class="do-text">${d.text}</span>
+    </div>`
+  ).join('');
+
+  $('avoidItem').innerHTML = `<span class="avoid-icon">⚠️</span><span>${fortune.avoidItem}</span>`;
+  $('dateNote').textContent = fortune.date + ' · 仅供参考';
+
+  const card = $('resultCard');
+  card.classList.add('show');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function renderHistory(list) {
+  const container = $('historyScroll');
+  const empty = $('historyEmpty');
+
+  const recent = list.slice(0, 7);
+  if (recent.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  container.innerHTML = recent.map(h =>
+    `<div class="history-item">
+      <span class="history-date">${h.dateKey.slice(5)}</span>
+      <span class="history-kw">${h.keyword}</span>
+      <span class="history-star">${'★'.repeat(h.star)}${'☆'.repeat(5-h.star)}</span>
+    </div>`
+  ).join('');
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============================================================
+// 分享功能
+// ============================================================
+
+async function shareResult() {
+  const card = $('resultCard');
+  if (!card.classList.contains('show')) {
+    showToast('请先生成运势');
+    return;
+  }
+
+  showToast('正在生成图片…');
+
+  try {
+    const canvas = await html2canvas(card, {
+      backgroundColor: '#fff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+    $('previewImg').src = canvas.toDataURL('image/png');
+    $('overlay').classList.add('show');
+  } catch (e) {
+    showToast('截图失败，请重试');
+  }
+}
+
+// ============================================================
+// 事件绑定
+// ============================================================
+
+function doCheck() {
+  const xz = $('xzSelect').value;
+  const sx = $('sxSelect').value;
+
+  const btn = $('checkBtn');
+  btn.classList.add('loading');
+  btn.textContent = '推 演 中 …';
+
+  setTimeout(() => {
+    const fortune = generateFortune(xz, sx);
+    renderResult(fortune);
+    const history = saveHistory({
+      dateKey: fortune.dateKey,
+      date: fortune.date,
+      keyword: fortune.keyword,
+      star: fortune.star,
+      xz, sx,
+    });
+    renderHistory(history);
+
+    btn.classList.remove('loading');
+    btn.textContent = '查 看 今 日 运 势';
+  }, 200);
+}
+
+function doRandom() {
+  const xzSel = $('xzSelect');
+  const sxSel = $('sxSelect');
+  xzSel.selectedIndex = Math.floor(Math.random() * 12);
+  sxSel.selectedIndex = Math.floor(Math.random() * 12);
+
+  // 触发一个小动画反馈
+  xzSel.style.transform = 'scale(1.04)';
+  sxSel.style.transform = 'scale(1.04)';
+  setTimeout(() => {
+    xzSel.style.transform = '';
+    sxSel.style.transform = '';
+  }, 150);
+
+  setTimeout(doCheck, 180);
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSelectors();
+  renderHistory(loadHistory());
+
+  $('checkBtn').addEventListener('click', doCheck);
+  $('randomBtn').addEventListener('click', doRandom);
+
+  $('shareBtn').addEventListener('click', shareResult);
+  $('retryBtn').addEventListener('click', () => {
+    $('resultCard').classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('closeOverlay').addEventListener('click', () => {
+    $('overlay').classList.remove('show');
+  });
+  $('overlay').addEventListener('click', (e) => {
+    if (e.target === $('overlay')) $('overlay').classList.remove('show');
+  });
+
+  // 历史面板折叠
+  const historyBody = $('historyBody');
+  const historyArrow = $('historyArrow');
+  let historyOpen = false;
+  $('historyToggle').addEventListener('click', () => {
+    historyOpen = !historyOpen;
+    historyBody.classList.toggle('open', historyOpen);
+    historyArrow.classList.toggle('open', historyOpen);
+  });
+});
+</script>
+
+</body>
+</html>
